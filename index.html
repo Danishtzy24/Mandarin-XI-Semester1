@@ -1,16 +1,42 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f8f3"><meta name="description" content="Materi Mandarin pemula: salam, kabar, angka, nama, profesi, dan asal negara. Lengkap dengan Hanzi, pinyin, contoh, dan latihan."><title>Bahasa Mandarin · Materi Pemula</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><script src="data.js" defer></script><script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script><script src="app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf6f1">
+  <meta name="description" content="Materi Bahasa Mandarin Kelas XI semester 1: salam & sapaan, kabar, angka 0–99, nama & keluarga, identitas & profesi, asal negara — dengan tabel kosakata, pola kalimat, dialog, dan 42 soal berpembahasan.">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <title>Bahasa Mandarin — Kelas XI · Semester 1</title>
+  <script>
+    try { var s = JSON.parse(localStorage.getItem('man-xi-shell-v1') || '{}'); var t = s.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
 </head>
 <body>
-<a class="skip" href="#content">Lewati ke materi</a>
-<header class="topbar"><div class="wrap header-inner"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">文</span><span>Bahasa Mandarin<small>MATERI PEMULA</small></span></a><nav class="top-links" aria-label="Navigasi utama"><a href="#bab">Pilihan materi</a><a href="#content">Materi</a><a class="top-quiz" href="#latihan">Latihan <span class="ui-icon" data-icon="arrow"></span></a></nav><a class="header-start" href="#bab">Mulai belajar <span class="ui-icon" data-icon="arrow-down"></span></a></div></header>
-<main class="wrap" id="top">
-<section id="bab" class="chapter-section" aria-labelledby="page-title"><div class="course-heading"><div><div class="overline"><span class="dot"></span> MANDARIN DASAR · UNTUK PEMULA</div><h1 id="page-title">Bahasa <span>Mandarin.</span></h1><p>Belajar dari sapaan hingga perkenalan diri melalui Hanzi, pinyin, arti, dan contoh yang mudah dipahami.</p></div><div class="course-facts"><div><strong>06</strong><span>materi</span></div><div><strong>36</strong><span>soal latihan</span></div></div></div>
-<div class="chapter-heading"><div><div class="section-kicker">DAFTAR MATERI</div><h2>Pilih topik untuk dipelajari</h2></div><span class="chapter-count">6 TOPIK</span></div><nav id="lesson-nav" class="lesson-nav" aria-label="Pilihan materi Mandarin"></nav><div class="collection-bottom"><span>Penjelasan, contoh, dan latihan</span><button id="mixed-launch" type="button">Latihan campuran <span>10 soal</span></button></div></section>
-<section id="content" class="content" aria-labelledby="lesson-title"><div class="content-top"><div class="breadcrumbs"><span>MATERI MANDARIN</span><span>/</span><span id="breadcrumb">01 · SALAM & SAPAAN</span></div><a id="source-link" target="_blank" rel="noopener noreferrer">Sumber materi <span class="ui-icon" data-icon="external"></span></a></div><div id="lesson"></div></section>
-<footer><div class="footer-brand"><span class="brand-mark" aria-hidden="true">文</span><div><b>Bahasa Mandarin</b><small>Belajar sedikit demi sedikit.</small></div></div><p>Disusun dari enam materi Mandarin yang diberikan.</p><a href="#top">Kembali ke atas <span class="ui-icon" data-icon="arrow-up"></span></a></footer>
-</main><dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description"><div class="dialog-eyebrow">KONFIRMASI</div><h2 id="confirm-title"></h2><p id="confirm-description"></p><div class="dialog-actions"><button class="button button-outline" id="confirm-cancel" type="button">Batal</button><button class="button button-primary" id="confirm-accept" type="button">Lanjutkan</button></div></dialog><noscript><p class="noscript">Aktifkan JavaScript untuk membuka materi dan latihan.</p></noscript>
-</body></html>
+  <a class="skip" href="#app">Langsung ke isi</a>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="#/" aria-label="Beranda Bahasa Mandarin XI">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#c2410c"/><path d="M11.5 13.6c2.8-1.6 5.5-1.6 8.5-.2 3-1.4 5.7-1.4 8.5.2v13.6c-2.8-1.6-5.5-1.6-8.5-.2-3-1.4-5.7-1.4-8.5.2z" fill="#fff"/><path d="M20 13.4v13.6" stroke="#ffd9b8" stroke-width="2.2"/></svg>
+        <span class="brand-txt"><b>Bahasa Mandarin</b><small>KELAS XI · SEMESTER 1</small></span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Navigasi utama"></nav>
+      <div class="nav-tools">
+        <button class="search-btn" id="open-search" aria-label="Cari materi"><span data-i="search"></span><span>Cari materi…</span><kbd>Ctrl K</kbd></button>
+        <button class="icon-btn" id="theme" aria-label="Ganti tema terang/gelap"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Navigasi bawah"></nav>
+
+  <footer>
+    <div class="wrap">
+      <span>Bahasa Indonesia · Kelas XI · Semester 1 — by <strong>Danishtzy24</strong></span>
+      <a href="https://materi-pelajaran-kelas-xi-semester.vercel.app/"><span data-i="back"></span>Semua mapel</a>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
