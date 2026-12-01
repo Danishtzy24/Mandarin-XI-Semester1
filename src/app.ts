@@ -194,6 +194,9 @@ function mixedPage() {
       </div>
       <div class="art ch-art"><img src="${babImg(QGROUPS.length)}" width="880" height="480" alt="Ilustrasi latihan campuran" fetchpriority="high" decoding="async"></div>
     </section>
+    <div class="as-sep" role="separator"><span>Asesmen Sumatif &middot; sesuai kisi-kisi UAS</span></div>
+    ${quizView('asesmen', 'Asesmen Sumatif &middot; 40 soal', 'green', 'Paket asesmen resmi sesuai kisi-kisi UAS: pengetahuan umum Tiongkok, pelafalan pinyin, sapaan, kabar, angka, nama, pekerjaan, asal negara, dan keluarga — 19 PG, 13 PGK, 8 Benar/Salah. Urutan soal tetap seperti kisi-kisi.')}
+    <div class="as-sep" role="separator"><span>Atau &middot; latihan acak cepat</span></div>
     ${quizView('mixed', `${QGROUPS.length} soal · ${QGROUPS.length} bab`, 'amber', 'Satu soal dari setiap bab dengan urutan acak. Cocok untuk mengulang seluruh materi sebelum ulangan.')}
   </div></div>`;
 }
@@ -312,6 +315,7 @@ function buildIndex() {
       INDEX.push({ q: norm(`${s.number} ${s.title} ${s.search} ${plain(s.lead)}`), title: s.title, sub: `Bab ${pad(c.id)} · Topik ${s.number}`, group: 'Topik', href: secHref(c.id, s.id), icon: 'book', tone: toneOf(c.id) });
     }
   }
+  INDEX.push({ q: 'asesmen sumatif uas kisi kisi 40 soal penilaian', title: 'Asesmen Sumatif', sub: '40 soal sesuai kisi-kisi UAS', group: 'Halaman', href: '#/latihan', icon: 'award', tone: 'green' });
   INDEX.push({ q: 'latihan campuran acak semua bab', title: 'Latihan campuran', sub: '10 soal acak dari semua bab', group: 'Halaman', href: '#/latihan', icon: 'shuffle', tone: 'amber' });
   INDEX.push({ q: 'peta bab ringkas inti istilah', title: 'Peta bab', sub: 'Alur dan istilah kunci tiap bab', group: 'Halaman', href: '#/bab/1', icon: 'layers', tone: 'green' });
 }

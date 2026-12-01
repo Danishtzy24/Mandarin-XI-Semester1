@@ -4,6 +4,7 @@
    - latihan campuran: 10 soal, satu dari tiap kelompok bab
    ============================================================= */
 import { COURSE } from './content';
+import { ASESMEN, AS_MAP } from './asesmen';
 import { Q_MAP, questionsOf, shortTitleOf, toneOf, QGROUPS, babImg } from './data';
 import type { Question, QuizSession, SavedState } from './types';
 import { $, $$, esc, icon, plain } from './lib';
@@ -19,6 +20,9 @@ try {
 
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* privat */ } }
 
+/* bank soal gabungan: per-bab + campuran + asesmen */
+const QLOOK = (id: string): Question | undefined => Q_MAP.get(id) ?? AS_MAP.get(id);
+
 /* ---------- utilitas acak ---------- */
 function randomInt(n: number): number {
   if (globalThis.crypto?.getRandomValues) { const limit = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); do { crypto.getRandomValues(a) } while (a[0] >= limit); return a[0] % n }
@@ -31,17 +35,19 @@ function differentOrder<T>(a: readonly T[], prior: readonly T[] | null): T[] { c
 function normSet(x: string) { return x.split(',').sort().join(',') }
 function validSession(s: QuizSession | undefined, key: string): boolean {
   if (!s || !Array.isArray(s.order) || !s.options || !s.answers || typeof s.submitted !== 'boolean') return false;
-  const expected = key === 'mixed' ? null : COURSE.chapters.find(c => String(c.id) === key)?.questions;
+  const expected = key === 'asesmen' ? ASESMEN.map(q => q.id) : key === 'mixed' ? null : COURSE.chapters.find(c => String(c.id) === key)?.questions;
   if (s.order.length !== (expected ? expected.length : QGROUPS.length) || new Set(s.order).size !== s.order.length) return false;
   for (const id of s.order) {
-    const q = Q_MAP.get(id); if (!q || (expected && !expected.includes(id))) return false;
+    const q = QLOOK(id); if (!q || (expected && !expected.includes(id))) return false;
     const opts = s.options[id];
     if (!Array.isArray(opts) || opts.length !== q.options.length || new Set(opts).size !== opts.length || opts.some(o => !q.options.some(v => v.id === o))) return false;
     if (s.answers[id] && s.answers[id].split(',').some(x => !opts.includes(x))) return false;
   }
   return true;
 }
-for (const k of Object.keys(state.sessions)) if (!['mixed', ...COURSE.chapters.map(c => String(c.id))].includes(k) || !validSession(state.sessions[k], k)) delete state.sessions[k];
+for (const k of Object.keys(state.sessions)) if (!['mixed', 'asesmen', ...COURSE.chapters.map(c => String(c.id))].includes(k) || !validSession(state.sessions[k], k)) delete state.sessions[k];
+/* asesmen yang sudah dinilai direset penuh saat halaman dibuka lagi */
+if (state.sessions.asesmen?.submitted) { delete state.sessions.asesmen; persist(); }
 
 /* ---------- pembuatan sesi ---------- */
 function mixedQuestions(previous?: QuizSession): string[] {
@@ -51,12 +57,13 @@ function mixedQuestions(previous?: QuizSession): string[] {
 }
 function makeSession(key: string): QuizSession {
   const previous = state.sessions[key];
-  const pool = key === 'mixed' ? mixedQuestions(previous) : questionsOf(Number(key)).map(q => q.id);
-  const order = differentOrder(pool, previous?.order);
+  const pool = key === 'asesmen' ? ASESMEN.map(q => q.id) : key === 'mixed' ? mixedQuestions(previous) : questionsOf(Number(key)).map(q => q.id);
+  /* asesmen: urutan tetap sesuai kisi-kisi, tidak diacak */
+  const order = key === 'asesmen' ? pool : differentOrder(pool, previous?.order);
   const slots = differentOrder(order.map((_, i) => i % 4), null);
   const options: Record<string, string[]> = {};
   order.forEach((id, i) => {
-    const q = Q_MAP.get(id)!;
+    const q = QLOOK(id)!;
     if (q.type === 'multi') {
       const all = shuffle(q.options.map(o => o.id));
       if (previous?.options[id]?.join('|') === all.join('|')) [all[0], all[1]] = [all[1], all[0]];
@@ -93,7 +100,7 @@ function score(s: QuizSession) {
   for (const id of s.order) {
     const a = s.answers[id];
     if (!a) { blank++; continue; }
-    const c = creditQ(Q_MAP.get(id)!, a);
+    const c = creditQ(QLOOK(id)!, a);
     sum += c;
     if (c >= 1) correct++; else if (c > 0) partial++;
   }
@@ -108,12 +115,13 @@ export function savedGrade(key: string): number | null {
 /* ---------- tampilan ---------- */
 export function quizView(key: string, title: string, tone: string, desc: string): string {
   const mixed = key === 'mixed';
-  const qs = mixed ? COURSE.questions : questionsOf(Number(key));
+  const isAs = key === 'asesmen';
+  const qs = isAs ? ASESMEN : mixed ? COURSE.questions : questionsOf(Number(key));
   const nMcq = qs.filter(q => (q.type || 'single') === 'single').length;
   const nMulti = qs.filter(q => q.type === 'multi').length;
-  const count = mixed ? QGROUPS.length : qs.length;
+  const count = isAs ? ASESMEN.length : mixed ? QGROUPS.length : qs.length;
   const resumed = state.sessions[key] && !state.sessions[key].submitted;
-  const art = mixed ? babImg(QGROUPS.length) : babImg(Number(key) || 1);
+  const art = isAs ? babImg(3) : mixed ? babImg(QGROUPS.length) : babImg(Number(key) || 1);
   return `<div class="qz t-${tone}" id="quiz" data-key="${key}">
     <div class="qz-start">
       <figure class="qz-art"><img src="${art}" width="880" height="480" alt="" loading="lazy" decoding="async"></figure>
@@ -121,13 +129,13 @@ export function quizView(key: string, title: string, tone: string, desc: string)
       <h2>${esc(title)}</h2>
       <p>${esc(desc)}</p>
       <div class="qz-kinds" style="--n:2">
-        ${mixed ? `<div><b>${QGROUPS.length}</b><span>Soal acak</span></div><div><b>${QGROUPS.length}</b><span>Kelompok bab</span></div>` : `<div><b>${count}</b><span>Soal</span></div><div><b>${nMcq && nMulti ? 'PG + PGK' : nMulti ? 'PGK' : 'PG'}</b><span>Bentuk soal</span></div>`}
+        ${mixed ? `<div><b>${QGROUPS.length}</b><span>Soal acak</span></div><div><b>${QGROUPS.length}</b><span>Kelompok bab</span></div>` : isAs ? `<div><b>${ASESMEN.length}</b><span>Soal resmi kisi-kisi</span></div><div><b>PG · PGK · B/S</b><span>Bentuk soal</span></div>` : `<div><b>${count}</b><span>Soal</span></div><div><b>${nMcq && nMulti ? 'PG + PGK' : nMulti ? 'PGK' : 'PG'}</b><span>Bentuk soal</span></div>`}
       </div>
       <div class="qz-cta">
-        <button class="btn btn-primary btn-lg" data-act="qz-start">${icon('play')} ${resumed ? 'Lanjutkan latihan' : `Mulai ${count} soal`}</button>
+        <button class="btn btn-primary btn-lg" data-act="qz-start">${icon('play')} ${resumed ? (isAs ? 'Lanjutkan asesmen' : 'Lanjutkan latihan') : isAs ? `Mulai asesmen ${count} soal` : `Mulai ${count} soal`}</button>
         ${resumed ? `<button class="btn btn-ghost btn-lg" data-act="qz-fresh">${icon('shuffle')} Acak baru</button>` : ''}
       </div>
-      <small class="qz-note">${icon('info')} Soal dan pilihan diacak. Jawaban tersimpan otomatis di perangkat ini.</small>
+      <small class="qz-note">${icon('info')} ${isAs ? 'Urutan soal mengikuti kisi-kisi UAS. Jawaban tersimpan otomatis di perangkat ini.' : 'Soal dan pilihan diacak. Jawaban tersimpan otomatis di perangkat ini.'}</small>
     </div></div>`;
 }
 
@@ -145,7 +153,7 @@ const letter = (j: number, type: string) => type === 'tf' ? 'BS'[j] || '?' : 'AB
 function dots() {
   return `<div class="qz-dots">${hscroll(S!.s.order.map((id, i) => {
     const a = S!.s.answers[id];
-    const q = Q_MAP.get(id)!;
+    const q = QLOOK(id)!;
     const done = !!a && (q.type !== 'multi' || (S!.s.checked?.includes(id) ?? false));
     const c = done ? creditQ(q, a) : 0;
     const cls = i === S!.s.i ? 'cur' : !done ? '' : c >= 1 ? 'ok' : c > 0 ? 'mid' : 'no';
@@ -181,10 +189,10 @@ function feedback(q: Question) {
 }
 
 function draw() {
-  const root = document.getElementById('quiz'); if (!root || !S) return;
+  const root = qRoot(); if (!root || !S) return;
   const s = S.s;
   if (s.done) return result(root);
-  const q = Q_MAP.get(s.order[s.i])!;
+  const q = QLOOK(s.order[s.i])!;
   const answeredCount = s.order.filter(id => s.answers[id]).length;
   const multi = q.type === 'multi';
   const picked = s.answers[q.id]?.split(',').filter(Boolean).length ?? 0;
@@ -192,7 +200,7 @@ function draw() {
     <div class="qz-top"><button class="icon-btn" data-act="qz-quit" aria-label="Keluar dari latihan">${icon('x')}</button><div class="bar"><i style="width:${(answeredCount / s.order.length) * 100}%"></i></div><span class="count">${answeredCount}/${s.order.length} dijawab</span></div>
     ${dots()}
     <article class="qz-card" aria-live="polite">
-      <div class="qz-meta"><span class="qz-num">Soal ${s.i + 1}</span><span class="qz-kind">${multi ? 'PGK · pilih semua yang benar' : 'Pilihan ganda'}</span><span class="qz-src">Bab ${q.group} · ${esc(shortTitleOf(q.group))}</span></div>
+      <div class="qz-meta"><span class="qz-num">Soal ${s.i + 1}</span><span class="qz-kind">${q.type === 'tf' ? 'Benar / Salah' : multi ? 'PGK · pilih semua yang benar' : 'Pilihan ganda'}</span><span class="qz-src">${q.group ? `Bab ${q.group} · ${esc(shortTitleOf(q.group))}` : 'Asesmen · pengetahuan umum & pelafalan'}</span></div>
       ${q.text ? `<div class="qz-passage">${q.text}</div>` : ''}
       <div class="qz-prompt">${q.prompt}</div>
       ${optsHTML(q)}
@@ -220,7 +228,7 @@ function result(root: HTMLElement) {
     <div class="qz-stats"><div><b style="color:var(--c-green)">${r.correct}</b><span>Benar</span></div>${r.partial ? `<div><b style="color:var(--c-amber)">${r.partial}</b><span>Sebagian</span></div>` : ''}<div><b style="color:var(--c-red)">${r.wrong}</b><span>Salah</span></div><div><b>${r.blank}</b><span>Kosong</span></div></div>
     <div class="row-c"><button class="btn btn-primary" data-act="qz-again">${icon('repeat')} Ulangi</button><button class="btn btn-ghost" data-act="qz-review">${icon('list')} Lihat pembahasan</button></div>
     <div class="review" id="review" hidden>${s.order.map((id, i) => {
-      const q = Q_MAP.get(id)!; const a = s.answers[id];
+      const q = QLOOK(id)!; const a = s.answers[id];
       const c = a ? creditQ(q, a) : 0;
       const v = !a ? null : c >= 1 ? 1 : 0;
       const cls = !a ? 'none' : c >= 1 ? 'ok' : c > 0 ? 'mid' : 'no';
@@ -237,12 +245,12 @@ export function closeQuiz() { S = null; }
 /** menangani klik data-act="qz-*"; true bila ditangani */
 export function quizClick(act: string, el: HTMLElement): boolean {
   if (!act.startsWith('qz-')) return false;
-  const root = document.getElementById('quiz');
+  const root = el.closest<HTMLElement>('[data-key]');
   if (act === 'qz-start') { if (root) { startQuiz(root.dataset.key!); scrollToCard(); } return true; }
   if (act === 'qz-fresh') { if (root) { startQuiz(root.dataset.key!, true); scrollToCard(); } return true; }
   if (!S) return true;
   const s = S.s;
-  const q = Q_MAP.get(s.order[s.i])!;
+  const q = QLOOK(s.order[s.i])!;
   const multi = q.type === 'multi';
   switch (act) {
     case 'qz-pick': {
@@ -288,4 +296,6 @@ export function quizClick(act: string, el: HTMLElement): boolean {
   return true;
 }
 
-const scrollToCard = () => { const el = document.getElementById('quiz'); if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: reducedM.matches ? 'auto' : 'smooth' })); };
+/* kartu sesi aktif: halaman campuran memuat dua kartu (asesmen + mixed) — id tunggal tidak cukup */
+const qRoot = (): HTMLElement | null => S ? document.querySelector(`[data-key="${S.key}"]`) : document.getElementById('quiz');
+const scrollToCard = () => { const el = qRoot(); if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: reducedM.matches ? 'auto' : 'smooth' })); };

@@ -1704,3 +1704,7 @@ footer a:hover { color: var(--ink); }
   .term-chips { gap: 6px; }
   .term-chips span { font-size: 14px; padding: 6px 12px; }
 }
+
+/* pemisah paket latihan di halaman campuran */
+.as-sep { display: flex; align-items: center; gap: 14px; margin: 34px 0 8px; color: var(--ink-2); font: 700 11px/1.4 var(--display); letter-spacing: .16em; text-transform: uppercase; }
+.as-sep::before, .as-sep::after { content: ''; height: 1px; flex: 1; background: var(--line-2); }
